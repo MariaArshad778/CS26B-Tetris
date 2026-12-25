@@ -13,16 +13,19 @@ const int COLS = 10;
 
 int board[ROWS][COLS] = {0};
 bool gameOver = false;
+bool paused = false;
 int pieceX = 4;
 int pieceY = 0;
 int frameCounter = 0;
 int score = 0;
+
 int currentShape[4][4] = {
     {1, 1, 0, 0},
     {1, 1, 0, 0},
     {0, 0, 0, 0},
     {0, 0, 0, 0}
 };
+
 int shapes[7][4][4] =
 {
     // O-piece
@@ -81,6 +84,7 @@ int shapes[7][4][4] =
         {0, 0, 0, 0}
     }
 };
+
 void drawBoard()
 {
     int cellSize = 30;
@@ -126,6 +130,7 @@ void drawBoard()
         row++;
     }
 }
+
 void drawPiece()
 {
     int cellSize = 30;
@@ -168,6 +173,7 @@ void drawPiece()
         row++;
     }
 }
+
 void clearPicture()
 {
     int y = 0;
@@ -188,6 +194,7 @@ void clearPicture()
         y++;
     }
 }
+
 void lockPiece()
 {
     int row = 0;
@@ -209,6 +216,7 @@ void lockPiece()
         row++;
     }
 }
+
 void drawLockedBlocks()
 {
     int cellSize = 30;
@@ -250,6 +258,7 @@ void drawLockedBlocks()
         row++;
     }
 }
+
 bool canMoveDown()
 {
     int row = 0;
@@ -287,6 +296,7 @@ bool canMoveDown()
 
     return true;
 }
+
 bool canMoveLeft()
 {
     int row = 0;
@@ -324,6 +334,7 @@ bool canMoveLeft()
 
     return true;
 }
+
 bool canMoveRight()
 {
     int row = 0;
@@ -361,6 +372,7 @@ bool canMoveRight()
 
     return true;
 }
+
 void clearRows()
 {
     int row = ROWS - 1;
@@ -383,6 +395,7 @@ void clearRows()
         if (full)
         {
             score += 100;
+
             int r = row;
 
             while (r > 0)
@@ -412,6 +425,7 @@ void clearRows()
         }
     }
 }
+
 bool canSpawn()
 {
     int row = 0;
@@ -424,7 +438,15 @@ bool canSpawn()
         {
             if (currentShape[row][col] == 1)
             {
-                if (board[row][4 + col] == 1)
+                int boardRow = pieceY + row;
+                int boardCol = pieceX + col;
+
+                if (boardRow >= ROWS || boardCol < 0 || boardCol >= COLS)
+                {
+                    return false;
+                }
+
+                if (board[boardRow][boardCol] == 1)
                 {
                     return false;
                 }
@@ -437,7 +459,9 @@ bool canSpawn()
     }
 
     return true;
-}void newPiece()
+}
+
+void newPiece()
 {
     int randomShape = rand() % 7;
 
@@ -460,6 +484,7 @@ bool canSpawn()
     pieceX = 3;
     pieceY = 0;
 }
+
 void rotatePiece()
 {
     int rotatedShape[4][4] = {0};
@@ -488,6 +513,7 @@ void rotatePiece()
         row++;
     }
 }
+
 bool canRotate()
 {
     int rotatedShape[4][4] = {0};
@@ -516,18 +542,25 @@ bool canRotate()
                 int boardCol = pieceX + col;
 
                 if (boardRow >= ROWS || boardCol < 0 || boardCol >= COLS)
+                {
                     return false;
+                }
 
                 if (board[boardRow][boardCol] == 1)
+                {
                     return false;
+                }
             }
+
             col++;
         }
+
         row++;
     }
 
     return true;
 }
+
 void drawPixel(int x, int y, int r, int g, int b)
 {
     if (x >= 0 && x < img.W && y >= 0 && y < img.H)
@@ -536,7 +569,9 @@ void drawPixel(int x, int y, int r, int g, int b)
         img.pic[y][x][1] = g;
         img.pic[y][x][2] = b;
     }
-}void drawDigit(int x, int y, int digit)
+}
+
+void drawDigit(int x, int y, int digit)
 {
     int numbers[10][5][3] = {
         {{1,1,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}},
@@ -561,11 +596,15 @@ void drawPixel(int x, int y, int r, int g, int b)
             {
                 drawPixel(x + col, y + row, 255, 255, 255);
             }
+
             col++;
         }
+
         row++;
     }
-}void drawScore()
+}
+
+void drawScore()
 {
     int number = score;
 
@@ -586,6 +625,7 @@ void drawPixel(int x, int y, int r, int g, int b)
     }
 
     int x = 10;
+
     while (count > 0)
     {
         count--;
@@ -593,104 +633,123 @@ void drawPixel(int x, int y, int r, int g, int b)
         x += 5;
     }
 }
+
 int main()
 {
     img.W = 300;
     img.H = 600;
-srand(time(0));
-newPiece();
-    cout << "A: Left | D: Right | Q: Quit\n";
 
-   while (display(img, 60))
-{
-    if (gameOver)
-    {
-        break;
-    }
+    srand(time(0));
 
-    frameCounter++;
-
-  int fallSpeed = 30;
-
-if (is_key_down('S'))
-{
-    fallSpeed = 3;
-}
-
-if (frameCounter >= fallSpeed)
-{
-    frameCounter = 0;
-
-    if (canMoveDown())
-    {
-        pieceY++;
-    }
-    else
-    {
-        lockPiece();
-        clearRows();
-        newPiece();
-
-        if (!canSpawn())
-        {
-            gameOver = true;
-        }
-    }
-
-}
-
-       if (is_key_down('A') && canMoveLeft())
-{
-    pieceX--;
-}
-
-if (is_key_down('D') && canMoveRight())
-{
-    pieceX++;
-}
-if (is_key_pressed('W'))
-{
-    if (canRotate())
-    {
-        rotatePiece();
-    }
-}
-if (is_key_down('S'))
-{
-    cout << "S PRESSED" << endl;
-}
-if (is_key_down('S'))
-{
-    cout << "Counter: " << frameCounter << endl;
-}
-if (is_key_pressed(' '))
-{
-    while (canMoveDown())
-    {
-        pieceY++;
-    }
-
-    lockPiece();
-    clearRows();
     newPiece();
 
-    if (!canSpawn())
+    cout << "A: Left | D: Right | W: Rotate\n";
+    cout << "S: Soft Drop | SPACE: Hard Drop\n";
+    cout << "P: Pause/Resume | Q: Quit\n";
+
+    while (display(img, 60))
     {
-        gameOver = true;
-    }
+        if (gameOver)
+        {
+            clearPicture();
+            drawBoard();
+            drawLockedBlocks();
+            drawPiece();
+            drawScore();
+            break;
+        }
 
-    frameCounter = 0;
-}
-clearPicture();
-drawBoard();
-drawLockedBlocks();
-drawPiece();
-clearPicture();
-drawBoard();
-drawLockedBlocks();
-drawPiece();
-drawScore();
+        // Pause and resume
+        if (is_key_pressed('P'))
+        {
+            paused = !paused;
+        }
 
+        // Game controls and movement only work when not paused
+        if (!paused)
+        {
+            frameCounter++;
+
+            int fallSpeed = 30;
+
+            // Soft drop
+            if (is_key_down('S'))
+            {
+                fallSpeed = 3;
+            }
+
+            // Automatic falling
+            if (frameCounter >= fallSpeed)
+            {
+                frameCounter = 0;
+
+                if (canMoveDown())
+                {
+                    pieceY++;
+                }
+                else
+                {
+                    lockPiece();
+                    clearRows();
+                    newPiece();
+
+                    if (!canSpawn())
+                    {
+                        gameOver = true;
+                    }
+                }
+            }
+
+            // Move left
+            if (is_key_down('A') && canMoveLeft())
+            {
+                pieceX--;
+            }
+
+            // Move right
+            if (is_key_down('D') && canMoveRight())
+            {
+                pieceX++;
+            }
+
+            // Rotate piece
+            if (is_key_pressed('W'))
+            {
+                if (canRotate())
+                {
+                    rotatePiece();
+                }
+            }
+
+            // Hard drop
+            if (is_key_pressed(' '))
+            {
+                while (canMoveDown())
+                {
+                    pieceY++;
+                }
+
+                lockPiece();
+                clearRows();
+                newPiece();
+
+                if (!canSpawn())
+                {
+                    gameOver = true;
+                }
+
+                frameCounter = 0;
+            }
+        }
+
+        // Draw everything
+        clearPicture();
+        drawBoard();
+        drawLockedBlocks();
+        drawPiece();
+        drawScore();
+
+        // Quit game
         if (is_key_pressed('Q'))
         {
             close_display();
@@ -701,15 +760,21 @@ drawScore();
 }
 
 /*
-Build and run on Windows (in the w64devkit terminal that comes with the raylib installer):
+Build and run on Windows:
+
 g++ tetris.cpp helper.cpp -o tetris_app.exe -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
+
 ./tetris_app.exe
 
 Build and run on macOS:
+
 g++ -std=c++17 tetris.cpp helper.cpp -o tetris_app -I$(brew --prefix)/include -L$(brew --prefix)/lib -lraylib
+
 ./tetris_app
 
 Build and run on Linux:
+
 g++ -std=c++17 -O2 tetris.cpp helper.cpp -o tetris_app -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
+
 ./tetris_app
 */
