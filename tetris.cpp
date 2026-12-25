@@ -9,7 +9,7 @@ const int ROWS = 20;
 const int COLS = 10;
 
 int board[ROWS][COLS] = {0};
-
+bool gameOver = false;
 int pieceX = 4;
 int pieceY = 0;
 int frameCounter = 0;
@@ -124,8 +124,159 @@ void clearPicture()
         y++;
     }
 }
+void lockPiece()
+{
+    board[pieceY][pieceX] = 1;
+    board[pieceY][pieceX + 1] = 1;
+    board[pieceY + 1][pieceX] = 1;
+    board[pieceY + 1][pieceX + 1] = 1;
+}
+void drawLockedBlocks()
+{
+    int cellSize = 30;
 
+    int row = 0;
 
+    while (row < ROWS)
+    {
+        int col = 0;
+
+        while (col < COLS)
+        {
+            if (board[row][col] == 1)
+            {
+                int y = row * cellSize;
+                int x = col * cellSize;
+
+                int i = 1;
+                while (i < cellSize - 1)
+                {
+                    int j = 1;
+
+                    while (j < cellSize - 1)
+                    {
+                        img.pic[y + i][x + j][0] = 255;
+                        img.pic[y + i][x + j][1] = 255;
+                        img.pic[y + i][x + j][2] = 0;
+
+                        j++;
+                    }
+
+                    i++;
+                }
+            }
+
+            col++;
+        }
+
+        row++;
+    }
+}
+bool canMoveDown()
+{
+    if (pieceY + 2 >= ROWS)
+    {
+        return false;
+    }
+
+    if (board[pieceY + 2][pieceX] == 1 ||
+        board[pieceY + 2][pieceX + 1] == 1)
+    {
+        return false;
+    }
+
+    return true;
+}
+bool canMoveLeft()
+{
+    if (pieceX <= 0)
+    {
+        return false;
+    }
+
+    if (board[pieceY][pieceX - 1] == 1 ||
+        board[pieceY + 1][pieceX - 1] == 1)
+    {
+        return false;
+    }
+
+    return true;
+}
+bool canMoveRight()
+{
+    if (pieceX + 2 >= COLS)
+    {
+        return false;
+    }
+
+    if (board[pieceY][pieceX + 2] == 1 ||
+        board[pieceY + 1][pieceX + 2] == 1)
+    {
+        return false;
+    }
+
+    return true;
+}
+void clearRows()
+{
+    int row = ROWS - 1;
+
+    while (row >= 0)
+    {
+        bool full = true;
+        int col = 0;
+
+        while (col < COLS)
+        {
+            if (board[row][col] == 0)
+            {
+                full = false;
+            }
+
+            col++;
+        }
+
+        if (full)
+        {
+            int r = row;
+
+            while (r > 0)
+            {
+                int c = 0;
+
+                while (c < COLS)
+                {
+                    board[r][c] = board[r - 1][c];
+                    c++;
+                }
+
+                r--;
+            }
+
+            int c = 0;
+
+            while (c < COLS)
+            {
+                board[0][c] = 0;
+                c++;
+            }
+        }
+        else
+        {
+            row--;
+        }
+    }
+}
+bool canSpawn()
+{
+    if (board[0][4] == 1 || board[0][5] == 1 ||
+        board[1][4] == 1 || board[1][5] == 1)
+    {
+        return false;
+    }
+
+    return true;
+}
 int main()
 {
     img.W = 300;
@@ -133,33 +284,50 @@ int main()
 
     cout << "A: Left | D: Right | Q: Quit\n";
 
-    while (display(img, 60))
+   while (display(img, 60))
+{
+    if (gameOver)
     {
-        frameCounter++;
+        break;
+    }
 
-        if (frameCounter >= 30)
-        {
-            if (pieceY < ROWS - 2)
-            {
-                pieceY++;
-            }
+    frameCounter++;
 
-            frameCounter = 0;
-        }
+       if (frameCounter >= 30)
+{
+    if (canMoveDown())
+    {
+        pieceY++;
+    }
+ else
+{
+    lockPiece();
+    clearRows();
 
-        if (is_key_pressed('A') && pieceX > 0)
-        {
-            pieceX--;
-        }
+    pieceX = 4;
+    pieceY = 0;
 
-        if (is_key_pressed('D') && pieceX < COLS - 2)
-        {
-            pieceX++;
-        }
+    if (!canSpawn())
+    {
+        gameOver = true;
+    }
+}
+    frameCounter = 0;
+}
 
-        clearPicture();
-        drawBoard();
-        drawPiece();
+       if (is_key_down('A') && canMoveLeft())
+{
+    pieceX--;
+}
+
+if (is_key_down('D') && canMoveRight())
+{
+    pieceX++;
+}
+clearPicture();
+drawBoard();
+drawLockedBlocks();
+drawPiece();
 
         if (is_key_pressed('Q'))
         {
