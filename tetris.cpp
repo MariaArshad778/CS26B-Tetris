@@ -1,3 +1,5 @@
+#include <ctime>
+#include <cstdlib>
 #include "picture.h"
 #include "helper.h"
 #include <iostream>
@@ -13,6 +15,70 @@ bool gameOver = false;
 int pieceX = 4;
 int pieceY = 0;
 int frameCounter = 0;
+int currentShape[4][4] = {
+    {1, 1, 0, 0},
+    {1, 1, 0, 0},
+    {0, 0, 0, 0},
+    {0, 0, 0, 0}
+};
+int shapes[7][4][4] =
+{
+    // O-piece
+    {
+        {1, 1, 0, 0},
+        {1, 1, 0, 0},
+        {0, 0, 0, 0},
+        {0, 0, 0, 0}
+    },
+
+    // I-piece
+    {
+        {1, 1, 1, 1},
+        {0, 0, 0, 0},
+        {0, 0, 0, 0},
+        {0, 0, 0, 0}
+    },
+
+    // T-piece
+    {
+        {0, 1, 0, 0},
+        {1, 1, 1, 0},
+        {0, 0, 0, 0},
+        {0, 0, 0, 0}
+    },
+
+    // L-piece
+    {
+        {1, 0, 0, 0},
+        {1, 0, 0, 0},
+        {1, 1, 0, 0},
+        {0, 0, 0, 0}
+    },
+
+    // J-piece
+    {
+        {0, 1, 0, 0},
+        {0, 1, 0, 0},
+        {1, 1, 0, 0},
+        {0, 0, 0, 0}
+    },
+
+    // S-piece
+    {
+        {0, 1, 1, 0},
+        {1, 1, 0, 0},
+        {0, 0, 0, 0},
+        {0, 0, 0, 0}
+    },
+
+    // Z-piece
+    {
+        {1, 1, 0, 0},
+        {0, 1, 1, 0},
+        {0, 0, 0, 0},
+        {0, 0, 0, 0}
+    }
+};
 void drawBoard()
 {
     int cellSize = 30;
@@ -62,25 +128,21 @@ void drawPiece()
 {
     int cellSize = 30;
 
-    int shape[2][2] = {
-        {1, 1},
-        {1, 1}
-    };
-
     int row = 0;
 
-    while (row < 2)
+    while (row < 4)
     {
         int col = 0;
 
-        while (col < 2)
+        while (col < 4)
         {
-            if (shape[row][col] == 1)
+            if (currentShape[row][col] == 1)
             {
                 int y = (pieceY + row) * cellSize;
                 int x = (pieceX + col) * cellSize;
 
                 int i = 1;
+
                 while (i < cellSize - 1)
                 {
                     int j = 1;
@@ -126,10 +188,24 @@ void clearPicture()
 }
 void lockPiece()
 {
-    board[pieceY][pieceX] = 1;
-    board[pieceY][pieceX + 1] = 1;
-    board[pieceY + 1][pieceX] = 1;
-    board[pieceY + 1][pieceX + 1] = 1;
+    int row = 0;
+
+    while (row < 4)
+    {
+        int col = 0;
+
+        while (col < 4)
+        {
+            if (currentShape[row][col] == 1)
+            {
+                board[pieceY + row][pieceX + col] = 1;
+            }
+
+            col++;
+        }
+
+        row++;
+    }
 }
 void drawLockedBlocks()
 {
@@ -174,45 +250,111 @@ void drawLockedBlocks()
 }
 bool canMoveDown()
 {
-    if (pieceY + 2 >= ROWS)
-    {
-        return false;
-    }
+    int row = 0;
 
-    if (board[pieceY + 2][pieceX] == 1 ||
-        board[pieceY + 2][pieceX + 1] == 1)
+    while (row < 4)
     {
-        return false;
+        int col = 0;
+
+        while (col < 4)
+        {
+            if (currentShape[row][col] == 1)
+            {
+                int nextRow = pieceY + row + 1;
+                int boardCol = pieceX + col;
+
+                if (nextRow >= ROWS)
+                {
+                    return false;
+                }
+
+                if (row == 3 || currentShape[row + 1][col] == 0)
+                {
+                    if (board[nextRow][boardCol] == 1)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            col++;
+        }
+
+        row++;
     }
 
     return true;
 }
 bool canMoveLeft()
 {
-    if (pieceX <= 0)
-    {
-        return false;
-    }
+    int row = 0;
 
-    if (board[pieceY][pieceX - 1] == 1 ||
-        board[pieceY + 1][pieceX - 1] == 1)
+    while (row < 4)
     {
-        return false;
+        int col = 0;
+
+        while (col < 4)
+        {
+            if (currentShape[row][col] == 1)
+            {
+                int nextCol = pieceX + col - 1;
+                int boardRow = pieceY + row;
+
+                if (nextCol < 0)
+                {
+                    return false;
+                }
+
+                if (col == 0 || currentShape[row][col - 1] == 0)
+                {
+                    if (board[boardRow][nextCol] == 1)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            col++;
+        }
+
+        row++;
     }
 
     return true;
 }
 bool canMoveRight()
 {
-    if (pieceX + 2 >= COLS)
-    {
-        return false;
-    }
+    int row = 0;
 
-    if (board[pieceY][pieceX + 2] == 1 ||
-        board[pieceY + 1][pieceX + 2] == 1)
+    while (row < 4)
     {
-        return false;
+        int col = 0;
+
+        while (col < 4)
+        {
+            if (currentShape[row][col] == 1)
+            {
+                int nextCol = pieceX + col + 1;
+                int boardRow = pieceY + row;
+
+                if (nextCol >= COLS)
+                {
+                    return false;
+                }
+
+                if (col == 3 || currentShape[row][col + 1] == 0)
+                {
+                    if (board[boardRow][nextCol] == 1)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            col++;
+        }
+
+        row++;
     }
 
     return true;
@@ -269,19 +411,58 @@ void clearRows()
 }
 bool canSpawn()
 {
-    if (board[0][4] == 1 || board[0][5] == 1 ||
-        board[1][4] == 1 || board[1][5] == 1)
+    int row = 0;
+
+    while (row < 4)
     {
-        return false;
+        int col = 0;
+
+        while (col < 4)
+        {
+            if (currentShape[row][col] == 1)
+            {
+                if (board[row][4 + col] == 1)
+                {
+                    return false;
+                }
+            }
+
+            col++;
+        }
+
+        row++;
     }
 
     return true;
+}void newPiece()
+{
+    int randomShape = rand() % 7;
+
+    int row = 0;
+
+    while (row < 4)
+    {
+        int col = 0;
+
+        while (col < 4)
+        {
+            currentShape[row][col] = shapes[randomShape][row][col];
+
+            col++;
+        }
+
+        row++;
+    }
+
+    pieceX = 3;
+    pieceY = 0;
 }
 int main()
 {
     img.W = 300;
     img.H = 600;
-
+srand(time(0));
+newPiece();
     cout << "A: Left | D: Right | Q: Quit\n";
 
    while (display(img, 60))
@@ -304,8 +485,7 @@ int main()
     lockPiece();
     clearRows();
 
-    pieceX = 4;
-    pieceY = 0;
+    newPiece();
 
     if (!canSpawn())
     {
