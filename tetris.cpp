@@ -1,101 +1,185 @@
+
 #include <fstream>
 #include <string>
 #include <ctime>
 #include <cstdlib>
+#include <iostream>
 #include "picture.h"
 #include "helper.h"
-#include <iostream>
+
 using namespace std;
 
 Picture img;
 
 const int ROWS = 20;
 const int COLS = 10;
-void saveHighScore();
+
 int board[ROWS][COLS] = {0};
+
 bool gameOver = false;
 bool paused = false;
-int pieceX = 4;
+
+int pieceX = 3;
 int pieceY = 0;
 int frameCounter = 0;
+
 int score = 0;
 int level = 1;
 int highScore = 0;
-int currentShape[4][4] = {
-    {1, 1, 0, 0},
-    {1, 1, 0, 0},
-    {0, 0, 0, 0},
-    {0, 0, 0, 0}
-};
+
+int currentShape[4][4] = {0};
 int nextShape[4][4] = {0};
+
 int shapes[7][4][4] =
 {
-    // O-piece
-    {
-        {1, 1, 0, 0},
-        {1, 1, 0, 0},
-        {0, 0, 0, 0},
-        {0, 0, 0, 0}
-    },
-
-    // I-piece
-    {
-        {1, 1, 1, 1},
-        {0, 0, 0, 0},
-        {0, 0, 0, 0},
-        {0, 0, 0, 0}
-    },
-
-    // T-piece
-    {
-        {0, 1, 0, 0},
-        {1, 1, 1, 0},
-        {0, 0, 0, 0},
-        {0, 0, 0, 0}
-    },
-
-    // L-piece
-    {
-        {1, 0, 0, 0},
-        {1, 0, 0, 0},
-        {1, 1, 0, 0},
-        {0, 0, 0, 0}
-    },
-
-    // J-piece
-    {
-        {0, 1, 0, 0},
-        {0, 1, 0, 0},
-        {1, 1, 0, 0},
-        {0, 0, 0, 0}
-    },
-
-    // S-piece
-    {
-        {0, 1, 1, 0},
-        {1, 1, 0, 0},
-        {0, 0, 0, 0},
-        {0, 0, 0, 0}
-    },
-
-    // Z-piece
-    {
-        {1, 1, 0, 0},
-        {0, 1, 1, 0},
-        {0, 0, 0, 0},
-        {0, 0, 0, 0}
-    }
+    {{1,1,0,0},{1,1,0,0},{0,0,0,0},{0,0,0,0}},
+    {{1,1,1,1},{0,0,0,0},{0,0,0,0},{0,0,0,0}},
+    {{0,1,0,0},{1,1,1,0},{0,0,0,0},{0,0,0,0}},
+    {{1,0,0,0},{1,0,0,0},{1,1,0,0},{0,0,0,0}},
+    {{0,1,0,0},{0,1,0,0},{1,1,0,0},{0,0,0,0}},
+    {{0,1,1,0},{1,1,0,0},{0,0,0,0},{0,0,0,0}},
+    {{1,1,0,0},{0,1,1,0},{0,0,0,0},{0,0,0,0}}
 };
+
+void saveHighScore()
+{
+    ofstream file("highscore.txt");
+    if (file)
+    {
+        file << highScore;
+        file.close();
+    }
+}
+
+void loadHighScore()
+{
+    ifstream file("highscore.txt");
+    if (file)
+    {
+        file >> highScore;
+        file.close();
+    }
+}
+
+void clearPicture()
+{
+    int y = 0;
+    while (y < img.H)
+    {
+        int x = 0;
+        while (x < img.W)
+        {
+            img.pic[y][x][0] = 0;
+            img.pic[y][x][1] = 0;
+            img.pic[y][x][2] = 0;
+            x++;
+        }
+        y++;
+    }
+}
+
+void drawPixel(int x, int y, int r, int g, int b)
+{
+    if (x >= 0 && x < img.W && y >= 0 && y < img.H)
+    {
+        img.pic[y][x][0] = r;
+        img.pic[y][x][1] = g;
+        img.pic[y][x][2] = b;
+    }
+}
+
+void drawDigit(int x, int y, int digit)
+{
+    int numbers[10][5][3] =
+    {
+        {{1,1,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}},
+        {{0,1,0},{1,1,0},{0,1,0},{0,1,0},{1,1,1}},
+        {{1,1,1},{0,0,1},{1,1,1},{1,0,0},{1,1,1}},
+        {{1,1,1},{0,0,1},{1,1,1},{0,0,1},{1,1,1}},
+        {{1,0,1},{1,0,1},{1,1,1},{0,0,1},{0,0,1}},
+        {{1,1,1},{1,0,0},{1,1,1},{0,0,1},{1,1,1}},
+        {{1,1,1},{1,0,0},{1,1,1},{1,0,1},{1,1,1}},
+        {{1,1,1},{0,0,1},{0,1,0},{0,1,0},{0,1,0}},
+        {{1,1,1},{1,0,1},{1,1,1},{1,0,1},{1,1,1}},
+        {{1,1,1},{1,0,1},{1,1,1},{0,0,1},{1,1,1}}
+    };
+
+    if (digit < 0 || digit > 9)
+        return;
+
+    int row = 0;
+    while (row < 5)
+    {
+        int col = 0;
+        while (col < 3)
+        {
+            if (numbers[digit][row][col] == 1)
+                drawPixel(x + col, y + row, 255, 255, 255);
+            col++;
+        }
+        row++;
+    }
+}
+
+void drawLetter(int x, int y, char letter)
+{
+    int patterns[26][5][3] =
+    {
+        {{1,1,1},{1,0,1},{1,1,1},{1,0,1},{1,0,1}},
+        {{1,1,0},{1,0,1},{1,1,0},{1,0,1},{1,1,0}},
+        {{1,1,1},{1,0,0},{1,0,0},{1,0,0},{1,1,1}},
+        {{1,1,0},{1,0,1},{1,0,1},{1,0,1},{1,1,0}},
+        {{1,1,1},{1,0,0},{1,1,0},{1,0,0},{1,1,1}},
+        {{1,1,1},{1,0,0},{1,1,0},{1,0,0},{1,0,0}},
+        {{1,1,1},{1,0,0},{1,0,1},{1,0,1},{1,1,1}},
+        {{1,0,1},{1,0,1},{1,1,1},{1,0,1},{1,0,1}},
+        {{1,1,1},{0,1,0},{0,1,0},{0,1,0},{1,1,1}},
+        {{0,0,1},{0,0,1},{0,0,1},{1,0,1},{1,1,1}},
+        {{1,0,1},{1,0,1},{1,1,0},{1,0,1},{1,0,1}},
+        {{1,0,0},{1,0,0},{1,0,0},{1,0,0},{1,1,1}},
+        {{1,0,1},{1,1,1},{1,1,1},{1,0,1},{1,0,1}},
+        {{1,0,1},{1,1,1},{1,1,1},{1,1,1},{1,0,1}},
+        {{1,1,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}},
+        {{1,1,0},{1,0,1},{1,1,0},{1,0,0},{1,0,0}},
+        {{1,1,1},{1,0,1},{1,0,1},{1,1,1},{0,0,1}},
+        {{1,1,0},{1,0,1},{1,1,0},{1,0,1},{1,0,1}},
+        {{1,1,1},{1,0,0},{1,1,1},{0,0,1},{1,1,1}},
+        {{1,1,1},{0,1,0},{0,1,0},{0,1,0},{0,1,0}},
+        {{1,0,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}},
+        {{1,0,1},{1,0,1},{1,0,1},{1,0,1},{0,1,0}},
+        {{1,0,1},{1,0,1},{1,1,1},{1,1,1},{1,0,1}},
+        {{1,0,1},{1,0,1},{0,1,0},{1,0,1},{1,0,1}},
+        {{1,0,1},{1,0,1},{0,1,0},{0,1,0},{0,1,0}},
+        {{1,1,1},{0,0,1},{0,1,0},{1,0,0},{1,1,1}}
+    };
+
+    if (letter < 'A' || letter > 'Z')
+        return;
+
+    int index = letter - 'A';
+    int row = 0;
+
+    while (row < 5)
+    {
+        int col = 0;
+        while (col < 3)
+        {
+            if (patterns[index][row][col] == 1)
+                drawPixel(x + col, y + row, 255, 255, 255);
+            col++;
+        }
+        row++;
+    }
+}
 
 void drawBoard()
 {
     int cellSize = 30;
-
     int row = 0;
+
     while (row < ROWS)
     {
         int col = 0;
-
         while (col < COLS)
         {
             int x = col * cellSize;
@@ -104,29 +188,12 @@ void drawBoard()
             int i = 0;
             while (i < cellSize)
             {
-                // Top border
-                img.pic[y][x + i][0] = 255;
-                img.pic[y][x + i][1] = 255;
-                img.pic[y][x + i][2] = 255;
-
-                // Bottom border
-                img.pic[y + cellSize - 1][x + i][0] = 255;
-                img.pic[y + cellSize - 1][x + i][1] = 255;
-                img.pic[y + cellSize - 1][x + i][2] = 255;
-
-                // Left border
-                img.pic[y + i][x][0] = 255;
-                img.pic[y + i][x][1] = 255;
-                img.pic[y + i][x][2] = 255;
-
-                // Right border
-                img.pic[y + i][x + cellSize - 1][0] = 255;
-                img.pic[y + i][x + cellSize - 1][1] = 255;
-                img.pic[y + i][x + cellSize - 1][2] = 255;
-
+                drawPixel(x + i, y, 255, 255, 255);
+                drawPixel(x + i, y + cellSize - 1, 255, 255, 255);
+                drawPixel(x, y + i, 255, 255, 255);
+                drawPixel(x + cellSize - 1, y + i, 255, 255, 255);
                 i++;
             }
-
             col++;
         }
         row++;
@@ -136,13 +203,11 @@ void drawBoard()
 void drawPiece()
 {
     int cellSize = 30;
-
     int row = 0;
 
     while (row < 4)
     {
         int col = 0;
-
         while (col < 4)
         {
             if (currentShape[row][col] == 1)
@@ -151,30 +216,23 @@ void drawPiece()
                 int x = (pieceX + col) * cellSize;
 
                 int i = 1;
-
                 while (i < cellSize - 1)
                 {
                     int j = 1;
-
                     while (j < cellSize - 1)
                     {
-                        img.pic[y + i][x + j][0] = 255;
-                        img.pic[y + i][x + j][1] = 255;
-                        img.pic[y + i][x + j][2] = 0;
-
+                        drawPixel(x + j, y + i, 255, 255, 0);
                         j++;
                     }
-
                     i++;
                 }
             }
-
             col++;
         }
-
         row++;
     }
 }
+
 void drawNextPiece()
 {
     int cellSize = 15;
@@ -182,11 +240,9 @@ void drawNextPiece()
     int startY = 100;
 
     int row = 0;
-
     while (row < 4)
     {
         int col = 0;
-
         while (col < 4)
         {
             if (nextShape[row][col] == 1)
@@ -195,70 +251,19 @@ void drawNextPiece()
                 int x = startX + col * cellSize;
 
                 int i = 1;
-
                 while (i < cellSize - 1)
                 {
                     int j = 1;
-
                     while (j < cellSize - 1)
                     {
-                        img.pic[y + i][x + j][0] = 255;
-                        img.pic[y + i][x + j][1] = 255;
-                        img.pic[y + i][x + j][2] = 0;
-
+                        drawPixel(x + j, y + i, 255, 255, 0);
                         j++;
                     }
-
                     i++;
                 }
             }
-
             col++;
         }
-
-        row++;
-    }
-}
-
-void clearPicture()
-{
-    int y = 0;
-
-    while (y < img.H)
-    {
-        int x = 0;
-
-        while (x < img.W)
-        {
-            img.pic[y][x][0] = 0;
-            img.pic[y][x][1] = 0;
-            img.pic[y][x][2] = 0;
-
-            x++;
-        }
-
-        y++;
-    }
-}
-
-void lockPiece()
-{
-    int row = 0;
-
-    while (row < 4)
-    {
-        int col = 0;
-
-        while (col < 4)
-        {
-            if (currentShape[row][col] == 1)
-            {
-                board[pieceY + row][pieceX + col] = 1;
-            }
-
-            col++;
-        }
-
         row++;
     }
 }
@@ -266,41 +271,32 @@ void lockPiece()
 void drawLockedBlocks()
 {
     int cellSize = 30;
-
     int row = 0;
 
     while (row < ROWS)
     {
         int col = 0;
-
         while (col < COLS)
         {
             if (board[row][col] == 1)
             {
-                int y = row * cellSize;
                 int x = col * cellSize;
+                int y = row * cellSize;
 
                 int i = 1;
                 while (i < cellSize - 1)
                 {
                     int j = 1;
-
                     while (j < cellSize - 1)
                     {
-                        img.pic[y + i][x + j][0] = 255;
-                        img.pic[y + i][x + j][1] = 255;
-                        img.pic[y + i][x + j][2] = 0;
-
+                        drawPixel(x + j, y + i, 255, 255, 0);
                         j++;
                     }
-
                     i++;
                 }
             }
-
             col++;
         }
-
         row++;
     }
 }
@@ -312,7 +308,6 @@ bool canMoveDown()
     while (row < 4)
     {
         int col = 0;
-
         while (col < 4)
         {
             if (currentShape[row][col] == 1)
@@ -321,25 +316,18 @@ bool canMoveDown()
                 int boardCol = pieceX + col;
 
                 if (nextRow >= ROWS)
-                {
                     return false;
-                }
 
                 if (row == 3 || currentShape[row + 1][col] == 0)
                 {
                     if (board[nextRow][boardCol] == 1)
-                    {
                         return false;
-                    }
                 }
             }
-
             col++;
         }
-
         row++;
     }
-
     return true;
 }
 
@@ -350,7 +338,6 @@ bool canMoveLeft()
     while (row < 4)
     {
         int col = 0;
-
         while (col < 4)
         {
             if (currentShape[row][col] == 1)
@@ -359,25 +346,18 @@ bool canMoveLeft()
                 int boardRow = pieceY + row;
 
                 if (nextCol < 0)
-                {
                     return false;
-                }
 
                 if (col == 0 || currentShape[row][col - 1] == 0)
                 {
                     if (board[boardRow][nextCol] == 1)
-                    {
                         return false;
-                    }
                 }
             }
-
             col++;
         }
-
         row++;
     }
-
     return true;
 }
 
@@ -388,7 +368,6 @@ bool canMoveRight()
     while (row < 4)
     {
         int col = 0;
-
         while (col < 4)
         {
             if (currentShape[row][col] == 1)
@@ -397,26 +376,63 @@ bool canMoveRight()
                 int boardRow = pieceY + row;
 
                 if (nextCol >= COLS)
-                {
                     return false;
-                }
 
                 if (col == 3 || currentShape[row][col + 1] == 0)
                 {
                     if (board[boardRow][nextCol] == 1)
-                    {
                         return false;
-                    }
                 }
             }
-
             col++;
         }
-
         row++;
     }
-
     return true;
+}
+
+bool canSpawn()
+{
+    int row = 0;
+
+    while (row < 4)
+    {
+        int col = 0;
+        while (col < 4)
+        {
+            if (currentShape[row][col] == 1)
+            {
+                int boardRow = pieceY + row;
+                int boardCol = pieceX + col;
+
+                if (boardRow >= ROWS || boardCol < 0 || boardCol >= COLS)
+                    return false;
+
+                if (board[boardRow][boardCol] == 1)
+                    return false;
+            }
+            col++;
+        }
+        row++;
+    }
+    return true;
+}
+
+void lockPiece()
+{
+    int row = 0;
+
+    while (row < 4)
+    {
+        int col = 0;
+        while (col < 4)
+        {
+            if (currentShape[row][col] == 1)
+                board[pieceY + row][pieceX + col] = 1;
+            col++;
+        }
+        row++;
+    }
 }
 
 void clearRows()
@@ -431,40 +447,35 @@ void clearRows()
         while (col < COLS)
         {
             if (board[row][col] == 0)
-            {
                 full = false;
-            }
-
             col++;
         }
 
         if (full)
         {
-           score += 100;
-           if (score > highScore)
-{
-    highScore = score;
-      saveHighScore();
-}
-level = (score / 500) + 1;
+            score += 100;
+
+            if (score > highScore)
+            {
+                highScore = score;
+                saveHighScore();
+            }
+
+            level = (score / 500) + 1;
 
             int r = row;
-
             while (r > 0)
             {
                 int c = 0;
-
                 while (c < COLS)
                 {
                     board[r][c] = board[r - 1][c];
                     c++;
                 }
-
                 r--;
             }
 
             int c = 0;
-
             while (c < COLS)
             {
                 board[0][c] = 0;
@@ -478,40 +489,6 @@ level = (score / 500) + 1;
     }
 }
 
-bool canSpawn()
-{
-    int row = 0;
-
-    while (row < 4)
-    {
-        int col = 0;
-
-        while (col < 4)
-        {
-            if (currentShape[row][col] == 1)
-            {
-                int boardRow = pieceY + row;
-                int boardCol = pieceX + col;
-
-                if (boardRow >= ROWS || boardCol < 0 || boardCol >= COLS)
-                {
-                    return false;
-                }
-
-                if (board[boardRow][boardCol] == 1)
-                {
-                    return false;
-                }
-            }
-
-            col++;
-        }
-
-        row++;
-    }
-
-    return true;
-}
 void newPiece()
 {
     int row = 0;
@@ -519,13 +496,11 @@ void newPiece()
     while (row < 4)
     {
         int col = 0;
-
         while (col < 4)
         {
             currentShape[row][col] = nextShape[row][col];
             col++;
         }
-
         row++;
     }
 
@@ -533,77 +508,14 @@ void newPiece()
     pieceY = 0;
 
     int randomShape = rand() % 7;
-
     row = 0;
 
     while (row < 4)
     {
         int col = 0;
-
         while (col < 4)
         {
             nextShape[row][col] = shapes[randomShape][row][col];
-            col++;
-        }
-
-        row++;
-    }
-}
-
-void resetGame()
-{
-    int row = 0;
-
-    while (row < ROWS)
-    {
-        int col = 0;
-
-        while (col < COLS)
-        {
-            board[row][col] = 0;
-            col++;
-        }
-
-        row++;
-    }
-
-    score = 0;
-    level = 1;
-    gameOver = false;
-    paused = false;
-    frameCounter = 0;
-
-    newPiece();
-
-    if (!canSpawn())
-    {
-        gameOver = true;
-    }
-}
-
-void rotatePiece()
-{
-    int rotatedShape[4][4] = {0};
-
-    int row = 0;
-    while (row < 4)
-    {
-        int col = 0;
-        while (col < 4)
-        {
-            rotatedShape[col][3 - row] = currentShape[row][col];
-            col++;
-        }
-        row++;
-    }
-
-    row = 0;
-    while (row < 4)
-    {
-        int col = 0;
-        while (col < 4)
-        {
-            currentShape[row][col] = rotatedShape[row][col];
             col++;
         }
         row++;
@@ -638,142 +550,132 @@ bool canRotate()
                 int boardCol = pieceX + col;
 
                 if (boardRow >= ROWS || boardCol < 0 || boardCol >= COLS)
-                {
                     return false;
-                }
 
                 if (board[boardRow][boardCol] == 1)
-                {
                     return false;
-                }
             }
-
             col++;
         }
-
         row++;
     }
-
     return true;
 }
 
-void drawPixel(int x, int y, int r, int g, int b)
+void rotatePiece()
 {
-    if (x >= 0 && x < img.W && y >= 0 && y < img.H)
-    {
-        img.pic[y][x][0] = r;
-        img.pic[y][x][1] = g;
-        img.pic[y][x][2] = b;
-    }
-}
-
-void drawDigit(int x, int y, int digit)
-{
-    int numbers[10][5][3] = {
-        {{1,1,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}},
-        {{0,1,0},{1,1,0},{0,1,0},{0,1,0},{1,1,1}},
-        {{1,1,1},{0,0,1},{1,1,1},{1,0,0},{1,1,1}},
-        {{1,1,1},{0,0,1},{1,1,1},{0,0,1},{1,1,1}},
-        {{1,0,1},{1,0,1},{1,1,1},{0,0,1},{0,0,1}},
-        {{1,1,1},{1,0,0},{1,1,1},{0,0,1},{1,1,1}},
-        {{1,1,1},{1,0,0},{1,1,1},{1,0,1},{1,1,1}},
-        {{1,1,1},{0,0,1},{0,1,0},{0,1,0},{0,1,0}},
-        {{1,1,1},{1,0,1},{1,1,1},{1,0,1},{1,1,1}},
-        {{1,1,1},{1,0,1},{1,1,1},{0,0,1},{1,1,1}}
-    };
+    int rotatedShape[4][4] = {0};
 
     int row = 0;
-    while (row < 5)
+    while (row < 4)
     {
         int col = 0;
-        while (col < 3)
+        while (col < 4)
         {
-            if (numbers[digit][row][col] == 1)
-            {
-                drawPixel(x + col, y + row, 255, 255, 255);
-            }
-
+            rotatedShape[col][3 - row] = currentShape[row][col];
             col++;
         }
+        row++;
+    }
 
+    row = 0;
+    while (row < 4)
+    {
+        int col = 0;
+        while (col < 4)
+        {
+            currentShape[row][col] = rotatedShape[row][col];
+            col++;
+        }
         row++;
     }
 }
-void drawLetter(int x, int y, char letter)
-{
-    int patterns[26][5][3] = {
-        {{1,1,1},{1,0,1},{1,1,1},{1,0,1},{1,0,1}}, // A
-        {{1,1,0},{1,0,1},{1,1,0},{1,0,1},{1,1,0}}, // B
-        {{1,1,1},{1,0,0},{1,0,0},{1,0,0},{1,1,1}}, // C
-        {{1,1,0},{1,0,1},{1,0,1},{1,0,1},{1,1,0}}, // D
-        {{1,1,1},{1,0,0},{1,1,0},{1,0,0},{1,1,1}}, // E
-        {{1,1,1},{1,0,0},{1,1,0},{1,0,0},{1,0,0}}, // F
-        {{1,1,1},{1,0,0},{1,0,1},{1,0,1},{1,1,1}}, // G
-        {{1,0,1},{1,0,1},{1,1,1},{1,0,1},{1,0,1}}, // H
-        {{1,1,1},{0,1,0},{0,1,0},{0,1,0},{1,1,1}}, // I
-        {{0,0,1},{0,0,1},{0,0,1},{1,0,1},{1,1,1}}, // J
-        {{1,0,1},{1,0,1},{1,1,0},{1,0,1},{1,0,1}}, // K
-        {{1,0,0},{1,0,0},{1,0,0},{1,0,0},{1,1,1}}, // L
-        {{1,0,1},{1,1,1},{1,1,1},{1,0,1},{1,0,1}}, // M
-        {{1,0,1},{1,1,1},{1,1,1},{1,1,1},{1,0,1}}, // N
-        {{1,1,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}}, // O
-        {{1,1,0},{1,0,1},{1,1,0},{1,0,0},{1,0,0}}, // P
-        {{1,1,1},{1,0,1},{1,0,1},{1,1,1},{0,0,1}}, // Q
-        {{1,1,0},{1,0,1},{1,1,0},{1,0,1},{1,0,1}}, // R
-        {{1,1,1},{1,0,0},{1,1,1},{0,0,1},{1,1,1}}, // S
-        {{1,1,1},{0,1,0},{0,1,0},{0,1,0},{0,1,0}}, // T
-        {{1,0,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}}, // U
-        {{1,0,1},{1,0,1},{1,0,1},{1,0,1},{0,1,0}}, // V
-        {{1,0,1},{1,0,1},{1,1,1},{1,1,1},{1,0,1}}, // W
-        {{1,0,1},{1,0,1},{0,1,0},{1,0,1},{1,0,1}}, // X
-        {{1,0,1},{1,0,1},{0,1,0},{0,1,0},{0,1,0}}, // Y
-        {{1,1,1},{0,0,1},{0,1,0},{1,0,0},{1,1,1}}  // Z
-    };
 
-    if (letter >= 'A' && letter <= 'Z')
+void drawScore()
+{
+    int number = score;
+
+    int digits[10];
+    int count = 0;
+
+    if (number == 0)
     {
-        int index = letter - 'A';
-
-        int row = 0;
-        while (row < 5)
-        {
-            int col = 0;
-
-            while (col < 3)
-            {
-                if (patterns[index][row][col] == 1)
-                {
-                    drawPixel(x + col, y + row, 255, 255, 255);
-                }
-
-                col++;
-            }
-
-            row++;
-        }
+        drawDigit(10, 10, 0);
+        return;
     }
-}void drawGameOver()
+
+    while (number > 0 && count < 10)
+    {
+        digits[count] = number % 10;
+        number /= 10;
+        count++;
+    }
+
+    int x = 10;
+
+    while (count > 0)
+    {
+        count--;
+        drawDigit(x, 10, digits[count]);
+        x += 5;
+    }
+}
+
+void drawLevel()
 {
-    // Draw GAME
+    drawLetter(200, 180, 'L');
+    drawLetter(205, 180, 'V');
+    drawLetter(210, 180, 'L');
+
+    int number = level;
+    int digits[10];
+    int count = 0;
+
+    while (number > 0 && count < 10)
+    {
+        digits[count] = number % 10;
+        number /= 10;
+        count++;
+    }
+
+    int x = 205;
+
+    while (count > 0)
+    {
+        count--;
+        drawDigit(x, 190, digits[count]);
+        x += 5;
+    }
+}
+
+void drawPaused()
+{
+    drawLetter(105, 250, 'P');
+    drawLetter(110, 250, 'A');
+    drawLetter(115, 250, 'U');
+    drawLetter(120, 250, 'S');
+    drawLetter(125, 250, 'E');
+    drawLetter(130, 250, 'D');
+}
+
+void drawGameOver()
+{
     drawLetter(75, 220, 'G');
     drawLetter(80, 220, 'A');
     drawLetter(85, 220, 'M');
     drawLetter(90, 220, 'E');
 
-    // Draw OVER
     drawLetter(110, 220, 'O');
     drawLetter(115, 220, 'V');
     drawLetter(120, 220, 'E');
     drawLetter(125, 220, 'R');
 
-    // Draw SCORE label
     drawLetter(125, 240, 'S');
     drawLetter(130, 240, 'C');
     drawLetter(135, 240, 'O');
     drawLetter(140, 240, 'R');
     drawLetter(145, 240, 'E');
 
-    // Draw final score digits
     int number = score;
     int digits[10];
     int count = 0;
@@ -792,7 +694,6 @@ void drawLetter(int x, int y, char letter)
         }
 
         int x = 140;
-
         while (count > 0)
         {
             count--;
@@ -801,7 +702,6 @@ void drawLetter(int x, int y, char letter)
         }
     }
 
-    // Draw HIGH SCORE label
     drawLetter(110, 310, 'H');
     drawLetter(115, 310, 'I');
     drawLetter(120, 310, 'G');
@@ -812,7 +712,6 @@ void drawLetter(int x, int y, char letter)
     drawLetter(150, 310, 'R');
     drawLetter(155, 310, 'E');
 
-    // Draw high score digits
     int highNumber = highScore;
     int highDigits[10];
     int highCount = 0;
@@ -831,7 +730,6 @@ void drawLetter(int x, int y, char letter)
         }
 
         int highX = 140;
-
         while (highCount > 0)
         {
             highCount--;
@@ -840,7 +738,6 @@ void drawLetter(int x, int y, char letter)
         }
     }
 
-    // Draw RESTART
     drawLetter(115, 350, 'R');
     drawLetter(120, 350, 'E');
     drawLetter(125, 350, 'S');
@@ -850,53 +747,31 @@ void drawLetter(int x, int y, char letter)
     drawLetter(145, 350, 'T');
 }
 
-void drawScore()
+void resetGame()
 {
-    int number = score;
+    int row = 0;
 
-    if (number == 0)
+    while (row < ROWS)
     {
-        drawDigit(10, 10, 0);
-        return;
+        int col = 0;
+        while (col < COLS)
+        {
+            board[row][col] = 0;
+            col++;
+        }
+        row++;
     }
 
-    int digits[10];
-    int count = 0;
+    score = 0;
+    level = 1;
+    gameOver = false;
+    paused = false;
+    frameCounter = 0;
 
-    while (number > 0 && count < 10)
-    {
-        digits[count] = number % 10;
-        number = number / 10;
-        count++;
-    }
+    newPiece();
 
-    int x = 10;
-
-    while (count > 0)
-    {
-        count--;
-        drawDigit(x, 10, digits[count]);
-        x += 5;
-    }
-}
-void loadHighScore()
-{
-    ifstream file("highscore.txt");
-
-    if (file)
-    {
-        file >> highScore;
-        file.close();
-    }
-}void saveHighScore()
-{
-    ofstream file("highscore.txt");
-
-    if (file)
-    {
-        file << highScore;
-        file.close();
-    }
+    if (!canSpawn())
+        gameOver = true;
 }
 
 int main()
@@ -905,149 +780,124 @@ int main()
     img.H = 600;
 
     srand(time(0));
-loadHighScore();
-   int firstShape = rand() % 7;
+    loadHighScore();
 
-int row = 0;
-while (row < 4)
-{
-    int col = 0;
-    while (col < 4)
+    int firstShape = rand() % 7;
+
+    int row = 0;
+    while (row < 4)
     {
-        nextShape[row][col] = shapes[firstShape][row][col];
-        col++;
+        int col = 0;
+        while (col < 4)
+        {
+            nextShape[row][col] = shapes[firstShape][row][col];
+            col++;
+        }
+        row++;
     }
-    row++;
-}
 
-newPiece();
+    newPiece();
 
     cout << "A: Left | D: Right | W: Rotate\n";
     cout << "S: Soft Drop | SPACE: Hard Drop\n";
-    cout << "P: Pause/Resume | Q: Quit\n";
+    cout << "P: Pause/Resume | R: Restart | Q: Quit\n";
 
     while (display(img, 60))
     {
-    if (gameOver)
-{
-    if (is_key_pressed('R'))
-    {
-        resetGame();
-    }
-    else
-    {
-        clearPicture();
-        drawGameOver();
-    }
+        frameCounter++;
 
-    continue;
-}
-
-        // Pause and resume
-        if (is_key_pressed('P'))
+        if (gameOver)
         {
-            paused = !paused;
+            if (is_key_pressed('R'))
+                resetGame();
+            else
+            {
+                clearPicture();
+                drawGameOver();
+            }
+            continue;
         }
 
-        // Game controls and movement only work when not paused
-        if (!paused)
+        if (is_key_pressed('P'))
+            paused = !paused;
+
+        if (paused)
         {
-            frameCounter++;
+            clearPicture();
+            drawBoard();
+            drawLockedBlocks();
+            drawPiece();
+            drawNextPiece();
+            drawScore();
+            drawLevel();
+            drawPaused();
+            continue;
+        }
 
-           int fallSpeed = 30 - (level - 1) * 3;
+        int fallSpeed = 30 - (level - 1) * 3;
 
-if (fallSpeed < 5)
-{
-    fallSpeed = 5;
-}
+        if (fallSpeed < 5)
+            fallSpeed = 5;
 
-            // Soft drop
-            if (is_key_down('S'))
+        if (is_key_down('S'))
+            fallSpeed = 3;
+
+        if (frameCounter >= fallSpeed)
+        {
+            frameCounter = 0;
+
+            if (canMoveDown())
+                pieceY++;
+            else
             {
-                fallSpeed = 3;
-            }
-
-            // Automatic falling
-            if (frameCounter >= fallSpeed)
-            {
-                frameCounter = 0;
-
-                if (canMoveDown())
-                {
-                    pieceY++;
-                }
-                else
-                {
-                    lockPiece();
-                    clearRows();
-                    newPiece();
-
-                    if (!canSpawn())
-                    {
-                        gameOver = true;
-                    }
-                }
-            }
-
-            // Move left
-            if (is_key_down('A') && canMoveLeft())
-            {
-                pieceX--;
-            }
-
-            // Move right
-            if (is_key_down('D') && canMoveRight())
-            {
-                pieceX++;
-            }
-
-            // Rotate piece
-            if (is_key_pressed('W'))
-            {
-                if (canRotate())
-                {
-                    rotatePiece();
-                }
-            }
-
-            // Hard drop
-            if (is_key_pressed(' '))
-            {
-                while (canMoveDown())
-                {
-                    pieceY++;
-                }
-
                 lockPiece();
                 clearRows();
                 newPiece();
 
                 if (!canSpawn())
-                {
                     gameOver = true;
-                }
-
-                frameCounter = 0;
             }
         }
 
-        // Draw everything
+        if (is_key_down('A') && canMoveLeft())
+            pieceX--;
+
+        if (is_key_down('D') && canMoveRight())
+            pieceX++;
+
+        if (is_key_pressed('W') && canRotate())
+            rotatePiece();
+
+        if (is_key_pressed(' '))
+        {
+            while (canMoveDown())
+                pieceY++;
+
+            lockPiece();
+            clearRows();
+            newPiece();
+
+            if (!canSpawn())
+                gameOver = true;
+
+            frameCounter = 0;
+        }
+
         clearPicture();
         drawBoard();
         drawLockedBlocks();
         drawPiece();
         drawNextPiece();
         drawScore();
+        drawLevel();
 
-        // Quit game
         if (is_key_pressed('Q'))
-        {
             close_display();
-        }
     }
 
     return 0;
 }
+
 
 /*
 Build and run on Windows:
