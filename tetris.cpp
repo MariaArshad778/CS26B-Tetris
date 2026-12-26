@@ -1,3 +1,4 @@
+#include <fstream>
 #include <string>
 #include <ctime>
 #include <cstdlib>
@@ -10,7 +11,7 @@ Picture img;
 
 const int ROWS = 20;
 const int COLS = 10;
-
+void saveHighScore();
 int board[ROWS][COLS] = {0};
 bool gameOver = false;
 bool paused = false;
@@ -19,6 +20,7 @@ int pieceY = 0;
 int frameCounter = 0;
 int score = 0;
 int level = 1;
+int highScore = 0;
 int currentShape[4][4] = {
     {1, 1, 0, 0},
     {1, 1, 0, 0},
@@ -439,6 +441,11 @@ void clearRows()
         if (full)
         {
            score += 100;
+           if (score > highScore)
+{
+    highScore = score;
+      saveHighScore();
+}
 level = (score / 500) + 1;
 
             int r = row;
@@ -759,14 +766,15 @@ void drawLetter(int x, int y, char letter)
     drawLetter(120, 220, 'E');
     drawLetter(125, 220, 'R');
 
-    // Draw final score
-    int number = score;
     // Draw SCORE label
-drawLetter(125, 240, 'S');
-drawLetter(130, 240, 'C');
-drawLetter(135, 240, 'O');
-drawLetter(140, 240, 'R');
-drawLetter(145, 240, 'E');
+    drawLetter(125, 240, 'S');
+    drawLetter(130, 240, 'C');
+    drawLetter(135, 240, 'O');
+    drawLetter(140, 240, 'R');
+    drawLetter(145, 240, 'E');
+
+    // Draw final score digits
+    int number = score;
     int digits[10];
     int count = 0;
 
@@ -783,7 +791,7 @@ drawLetter(145, 240, 'E');
             count++;
         }
 
-       int x = 140;
+        int x = 140;
 
         while (count > 0)
         {
@@ -793,14 +801,53 @@ drawLetter(145, 240, 'E');
         }
     }
 
+    // Draw HIGH SCORE label
+    drawLetter(110, 310, 'H');
+    drawLetter(115, 310, 'I');
+    drawLetter(120, 310, 'G');
+    drawLetter(125, 310, 'H');
+    drawLetter(135, 310, 'S');
+    drawLetter(140, 310, 'C');
+    drawLetter(145, 310, 'O');
+    drawLetter(150, 310, 'R');
+    drawLetter(155, 310, 'E');
+
+    // Draw high score digits
+    int highNumber = highScore;
+    int highDigits[10];
+    int highCount = 0;
+
+    if (highNumber == 0)
+    {
+        drawDigit(140, 320, 0);
+    }
+    else
+    {
+        while (highNumber > 0 && highCount < 10)
+        {
+            highDigits[highCount] = highNumber % 10;
+            highNumber /= 10;
+            highCount++;
+        }
+
+        int highX = 140;
+
+        while (highCount > 0)
+        {
+            highCount--;
+            drawDigit(highX, 320, highDigits[highCount]);
+            highX += 5;
+        }
+    }
+
     // Draw RESTART
-    drawLetter(115, 280, 'R');
-    drawLetter(120, 280, 'E');
-    drawLetter(125, 280, 'S');
-    drawLetter(130, 280, 'T');
-    drawLetter(135, 280, 'A');
-    drawLetter(140, 280, 'R');
-    drawLetter(145, 280, 'T');
+    drawLetter(115, 350, 'R');
+    drawLetter(120, 350, 'E');
+    drawLetter(125, 350, 'S');
+    drawLetter(130, 350, 'T');
+    drawLetter(135, 350, 'A');
+    drawLetter(140, 350, 'R');
+    drawLetter(145, 350, 'T');
 }
 
 void drawScore()
@@ -832,6 +879,25 @@ void drawScore()
         x += 5;
     }
 }
+void loadHighScore()
+{
+    ifstream file("highscore.txt");
+
+    if (file)
+    {
+        file >> highScore;
+        file.close();
+    }
+}void saveHighScore()
+{
+    ofstream file("highscore.txt");
+
+    if (file)
+    {
+        file << highScore;
+        file.close();
+    }
+}
 
 int main()
 {
@@ -839,7 +905,7 @@ int main()
     img.H = 600;
 
     srand(time(0));
-
+loadHighScore();
    int firstShape = rand() % 7;
 
 int row = 0;
