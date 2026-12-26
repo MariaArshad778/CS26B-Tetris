@@ -692,6 +692,116 @@ void drawDigit(int x, int y, int digit)
         row++;
     }
 }
+void drawLetter(int x, int y, char letter)
+{
+    int patterns[26][5][3] = {
+        {{1,1,1},{1,0,1},{1,1,1},{1,0,1},{1,0,1}}, // A
+        {{1,1,0},{1,0,1},{1,1,0},{1,0,1},{1,1,0}}, // B
+        {{1,1,1},{1,0,0},{1,0,0},{1,0,0},{1,1,1}}, // C
+        {{1,1,0},{1,0,1},{1,0,1},{1,0,1},{1,1,0}}, // D
+        {{1,1,1},{1,0,0},{1,1,0},{1,0,0},{1,1,1}}, // E
+        {{1,1,1},{1,0,0},{1,1,0},{1,0,0},{1,0,0}}, // F
+        {{1,1,1},{1,0,0},{1,0,1},{1,0,1},{1,1,1}}, // G
+        {{1,0,1},{1,0,1},{1,1,1},{1,0,1},{1,0,1}}, // H
+        {{1,1,1},{0,1,0},{0,1,0},{0,1,0},{1,1,1}}, // I
+        {{0,0,1},{0,0,1},{0,0,1},{1,0,1},{1,1,1}}, // J
+        {{1,0,1},{1,0,1},{1,1,0},{1,0,1},{1,0,1}}, // K
+        {{1,0,0},{1,0,0},{1,0,0},{1,0,0},{1,1,1}}, // L
+        {{1,0,1},{1,1,1},{1,1,1},{1,0,1},{1,0,1}}, // M
+        {{1,0,1},{1,1,1},{1,1,1},{1,1,1},{1,0,1}}, // N
+        {{1,1,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}}, // O
+        {{1,1,0},{1,0,1},{1,1,0},{1,0,0},{1,0,0}}, // P
+        {{1,1,1},{1,0,1},{1,0,1},{1,1,1},{0,0,1}}, // Q
+        {{1,1,0},{1,0,1},{1,1,0},{1,0,1},{1,0,1}}, // R
+        {{1,1,1},{1,0,0},{1,1,1},{0,0,1},{1,1,1}}, // S
+        {{1,1,1},{0,1,0},{0,1,0},{0,1,0},{0,1,0}}, // T
+        {{1,0,1},{1,0,1},{1,0,1},{1,0,1},{1,1,1}}, // U
+        {{1,0,1},{1,0,1},{1,0,1},{1,0,1},{0,1,0}}, // V
+        {{1,0,1},{1,0,1},{1,1,1},{1,1,1},{1,0,1}}, // W
+        {{1,0,1},{1,0,1},{0,1,0},{1,0,1},{1,0,1}}, // X
+        {{1,0,1},{1,0,1},{0,1,0},{0,1,0},{0,1,0}}, // Y
+        {{1,1,1},{0,0,1},{0,1,0},{1,0,0},{1,1,1}}  // Z
+    };
+
+    if (letter >= 'A' && letter <= 'Z')
+    {
+        int index = letter - 'A';
+
+        int row = 0;
+        while (row < 5)
+        {
+            int col = 0;
+
+            while (col < 3)
+            {
+                if (patterns[index][row][col] == 1)
+                {
+                    drawPixel(x + col, y + row, 255, 255, 255);
+                }
+
+                col++;
+            }
+
+            row++;
+        }
+    }
+}void drawGameOver()
+{
+    // Draw GAME
+    drawLetter(75, 220, 'G');
+    drawLetter(80, 220, 'A');
+    drawLetter(85, 220, 'M');
+    drawLetter(90, 220, 'E');
+
+    // Draw OVER
+    drawLetter(110, 220, 'O');
+    drawLetter(115, 220, 'V');
+    drawLetter(120, 220, 'E');
+    drawLetter(125, 220, 'R');
+
+    // Draw final score
+    int number = score;
+    // Draw SCORE label
+drawLetter(125, 240, 'S');
+drawLetter(130, 240, 'C');
+drawLetter(135, 240, 'O');
+drawLetter(140, 240, 'R');
+drawLetter(145, 240, 'E');
+    int digits[10];
+    int count = 0;
+
+    if (number == 0)
+    {
+        drawDigit(140, 250, 0);
+    }
+    else
+    {
+        while (number > 0 && count < 10)
+        {
+            digits[count] = number % 10;
+            number /= 10;
+            count++;
+        }
+
+       int x = 140;
+
+        while (count > 0)
+        {
+            count--;
+            drawDigit(x, 250, digits[count]);
+            x += 5;
+        }
+    }
+
+    // Draw RESTART
+    drawLetter(115, 280, 'R');
+    drawLetter(120, 280, 'E');
+    drawLetter(125, 280, 'S');
+    drawLetter(130, 280, 'T');
+    drawLetter(135, 280, 'A');
+    drawLetter(140, 280, 'R');
+    drawLetter(145, 280, 'T');
+}
 
 void drawScore()
 {
@@ -752,7 +862,7 @@ newPiece();
 
     while (display(img, 60))
     {
-      if (gameOver)
+    if (gameOver)
 {
     if (is_key_pressed('R'))
     {
@@ -761,9 +871,7 @@ newPiece();
     else
     {
         clearPicture();
-        drawBoard();
-        drawLockedBlocks();
-        drawScore();
+        drawGameOver();
     }
 
     continue;
