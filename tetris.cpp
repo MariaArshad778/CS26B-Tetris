@@ -18,14 +18,14 @@ int pieceX = 4;
 int pieceY = 0;
 int frameCounter = 0;
 int score = 0;
-
+int level = 1;
 int currentShape[4][4] = {
     {1, 1, 0, 0},
     {1, 1, 0, 0},
     {0, 0, 0, 0},
     {0, 0, 0, 0}
 };
-
+int nextShape[4][4] = {0};
 int shapes[7][4][4] =
 {
     // O-piece
@@ -147,6 +147,50 @@ void drawPiece()
             {
                 int y = (pieceY + row) * cellSize;
                 int x = (pieceX + col) * cellSize;
+
+                int i = 1;
+
+                while (i < cellSize - 1)
+                {
+                    int j = 1;
+
+                    while (j < cellSize - 1)
+                    {
+                        img.pic[y + i][x + j][0] = 255;
+                        img.pic[y + i][x + j][1] = 255;
+                        img.pic[y + i][x + j][2] = 0;
+
+                        j++;
+                    }
+
+                    i++;
+                }
+            }
+
+            col++;
+        }
+
+        row++;
+    }
+}
+void drawNextPiece()
+{
+    int cellSize = 15;
+    int startX = 200;
+    int startY = 100;
+
+    int row = 0;
+
+    while (row < 4)
+    {
+        int col = 0;
+
+        while (col < 4)
+        {
+            if (nextShape[row][col] == 1)
+            {
+                int y = startY + row * cellSize;
+                int x = startX + col * cellSize;
 
                 int i = 1;
 
@@ -394,7 +438,8 @@ void clearRows()
 
         if (full)
         {
-            score += 100;
+           score += 100;
+level = (score / 500) + 1;
 
             int r = row;
 
@@ -460,11 +505,8 @@ bool canSpawn()
 
     return true;
 }
-
 void newPiece()
 {
-    int randomShape = rand() % 7;
-
     int row = 0;
 
     while (row < 4)
@@ -473,8 +515,7 @@ void newPiece()
 
         while (col < 4)
         {
-            currentShape[row][col] = shapes[randomShape][row][col];
-
+            currentShape[row][col] = nextShape[row][col];
             col++;
         }
 
@@ -483,6 +524,54 @@ void newPiece()
 
     pieceX = 3;
     pieceY = 0;
+
+    int randomShape = rand() % 7;
+
+    row = 0;
+
+    while (row < 4)
+    {
+        int col = 0;
+
+        while (col < 4)
+        {
+            nextShape[row][col] = shapes[randomShape][row][col];
+            col++;
+        }
+
+        row++;
+    }
+}
+
+void resetGame()
+{
+    int row = 0;
+
+    while (row < ROWS)
+    {
+        int col = 0;
+
+        while (col < COLS)
+        {
+            board[row][col] = 0;
+            col++;
+        }
+
+        row++;
+    }
+
+    score = 0;
+    level = 1;
+    gameOver = false;
+    paused = false;
+    frameCounter = 0;
+
+    newPiece();
+
+    if (!canSpawn())
+    {
+        gameOver = true;
+    }
 }
 
 void rotatePiece()
@@ -641,7 +730,21 @@ int main()
 
     srand(time(0));
 
-    newPiece();
+   int firstShape = rand() % 7;
+
+int row = 0;
+while (row < 4)
+{
+    int col = 0;
+    while (col < 4)
+    {
+        nextShape[row][col] = shapes[firstShape][row][col];
+        col++;
+    }
+    row++;
+}
+
+newPiece();
 
     cout << "A: Left | D: Right | W: Rotate\n";
     cout << "S: Soft Drop | SPACE: Hard Drop\n";
@@ -649,15 +752,22 @@ int main()
 
     while (display(img, 60))
     {
-        if (gameOver)
-        {
-            clearPicture();
-            drawBoard();
-            drawLockedBlocks();
-            drawPiece();
-            drawScore();
-            break;
-        }
+      if (gameOver)
+{
+    if (is_key_pressed('R'))
+    {
+        resetGame();
+    }
+    else
+    {
+        clearPicture();
+        drawBoard();
+        drawLockedBlocks();
+        drawScore();
+    }
+
+    continue;
+}
 
         // Pause and resume
         if (is_key_pressed('P'))
@@ -670,7 +780,12 @@ int main()
         {
             frameCounter++;
 
-            int fallSpeed = 30;
+           int fallSpeed = 30 - (level - 1) * 3;
+
+if (fallSpeed < 5)
+{
+    fallSpeed = 5;
+}
 
             // Soft drop
             if (is_key_down('S'))
@@ -747,6 +862,7 @@ int main()
         drawBoard();
         drawLockedBlocks();
         drawPiece();
+        drawNextPiece();
         drawScore();
 
         // Quit game
